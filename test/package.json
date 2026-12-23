@@ -47,5 +47,40 @@
     "test": "./node_modules/.bin/wdio wdio.conf.mjs",
     "test:display": "./node_modules/.bin/wdio wdio.conf.mjs --spec features/display.feature"
   },
-  "type": "module"
+  "type": "module",
+  "pnpm": {
+    "overrides": {
+      "http-cache-semantics": "4.3.0",
+      "unzipper": "0.12.5",
+      "cross-spawn": "7.1.1",
+      "minimatch@3": "3.1.3",
+      "minimatch@5": "5.1.8",
+      "minimatch@9": "11.0.8",
+      "qs": "6.16.1",
+      "brace-expansion@1": "1.1.21",
+      "brace-expansion@2": "2.1.7",
+      "morgan": "1.12.1",
+      "js-yaml": "4.3.2",
+      "ws": "8.21.0",
+      "form-data@2": "2.5.6",
+      "form-data@4": "4.0.6",
+      "tmp": "0.2.6",
+      "serialize-javascript": "7.0.5",
+      "lodash": "4.18.0",
+      "picomatch": "2.3.2",
+      "diff@5": "5.2.2",
+      "glob@10": "10.5.0",
+      "tar-fs": "3.1.1",
+      "on-headers": "1.1.0",
+      "cookie": "0.7.0",
+      "send": "0.19.0",
+      "serve-static": "1.16.0",
+      "body-parser": "1.20.3",
+      "express": "4.20.0",
+      "braces": "3.0.3",
+      "ejs": "3.1.10",
+      "basic-ftp": "6.2.4",
+      "ip-address": "10.7.1"
+    }
+  }
 }
