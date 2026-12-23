@@ -4,7 +4,7 @@
     "@fortawesome/fontawesome-free": "^6.5.2",
     "bootstrap": "^5.3.3",
     "crypto-js": "^4.2.0",
-    "dompurify": "^3.1.6",
+    "dompurify": "^3.5.0",
     "highlight.js": "^11.10.0",
     "jquery": "^3.7.1",
     "just-debounce": "^1.1.0",
@@ -14,6 +14,7 @@
     "webextension-polyfill": "^0.10.0"
   },
   "devDependencies": {
+    "@babel/core": "^7.29.6",
     "@babel/eslint-parser": "^7.24.8",
     "@babel/generator": "^7.24.8",
     "@babel/parser": "^7.24.8",
@@ -35,7 +36,7 @@
     "puppeteer": "^26.3.0",
     "rimraf": "^6.0.1",
     "rollup-plugin-copy": "^3.5.0",
-    "terser": "^5.31.2",
+    "terser": "^5.51.3",
     "vite": "^6.4.6",
     "vite-plugin-file-rename": "^0.0.5",
     "vitest": "^5.1.2"
@@ -82,5 +83,36 @@
     "test:popup": "pnpm build:chrome && vitest run --config vitest.extension.config.js test/extension/popup.test.js"
   },
   "type": "module",
-  "packageManager": "pnpm@9.4.0+sha1.9217c800d4ab947a7aee520242a7b70d64fc7638"
+  "packageManager": "pnpm@9.4.0+sha1.9217c800d4ab947a7aee520242a7b70d64fc7638",
+  "pnpm": {
+    "overrides": {
+      "cross-spawn": "7.1.1",
+      "fast-uri": "3.1.9",
+      "brace-expansion@1": "1.1.21",
+      "brace-expansion@2": "2.1.7",
+      "svgo": "3.3.5",
+      "js-yaml@3": "3.15.2",
+      "js-yaml@4": "4.3.2",
+      "postcss": "8.5.23",
+      "browserslist": "4.28.7",
+      "nanoid": "3.3.12",
+      "postcss-selector-parser": "6.1.3",
+      "shell-quote": "1.9.0",
+      "form-data": "4.0.6",
+      "@babel/plugin-transform-modules-systemjs": "7.29.4",
+      "lodash": "4.18.0",
+      "picomatch": "2.3.2",
+      "flatted": "3.4.2",
+      "rollup": "4.59.0",
+      "diff": "5.2.2",
+      "glob@11": "11.1.0",
+      "esbuild": "0.25.0",
+      "domutils": "4.1.0",
+      "css-what": "8.1.0",
+      "minimatch@10": "11.0.8",
+      "minimatch@3": "3.1.3",
+      "minimatch@5": "5.1.8",
+      "serialize-javascript": "7.0.5"
+    }
+  }
 }
