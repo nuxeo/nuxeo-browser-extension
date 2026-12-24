@@ -8,8 +8,7 @@
  * every passing test, the extension must have reported no error other than
  * those of catalogued defects (support/known-errors.js).
  *
- * Flows that a catalogued defect breaks are known failures (it.fails) that cite
- * it (test/README.md, "Known defects at baseline").
+ * Flows that a known defect breaks are known failures (it.fails).
  *
  * The Connect settings form exists only in a development build, so
  * `pnpm test:popup` builds one; on a production build those tests are skipped.

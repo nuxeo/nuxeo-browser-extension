@@ -185,7 +185,7 @@ describe('main-firefox.js', () => {
     expect(scope.nuxeoWebExtension === undefined, 'self.nuxeoWebExtension is set').toBe(false);
   });
 
-  it.fails('KD-35: keeps development mode off when VITE_DEVELOPMENT_MODE is "false"', async () => {
+  it.fails('keeps development mode off when VITE_DEVELOPMENT_MODE is "false"', async () => {
     const { rejections } = await importMainFirefox({ VITE_DEVELOPMENT_MODE: 'false' });
     expectNoLeakButKd34(rejections);
 

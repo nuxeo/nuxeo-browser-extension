@@ -429,8 +429,8 @@ describe('DesignerLivePreview', () => {
     // cookie that is not Secure stays out of the Cookie header until the user
     // grants the optional http://*/* host permission and live preview is
     // enabled again. The other tests use the Secure Connect session cookie only,
-    // so that this is the one test of the rule (see the open question about
-    // Connect cookies in test/README.md).
+    // so that this is the one test of the rule (which cookies Connect really
+    // sets, Secure or not, has not been checked).
     it('documents Chrome\'s cookie access rule: a Connect cookie that is not Secure is left out of the Cookie header until the optional http://*/* host permission is granted', async () => {
       const worker = await connectedStudioWorker();
       chrome.__fake.cookies.set([...BROWSER_COOKIES, CONNECT_LANGUAGE_COOKIE]);

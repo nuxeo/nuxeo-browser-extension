@@ -30,7 +30,8 @@ const EXTENSION_SENDER = { id: EXTENSION_ID, origin: `chrome-extension://${EXTEN
  * receives it (JSON-serialized), with the answer delivered to the page or the delivery
  * error (the fake records the requests only). Supports the callback and the Promise forms.
  * The wrapper is a plain function, not a vi.fn: a spy marks the promise it returns as
- * handled, which would hide a rejection that the page drops (test/README.md, rule 5).
+ * handled, which would hide a rejection that the page drops (an unhandled rejection
+ * must fail the run).
  * A failed Promise-form request still rejects the promise the page gets.
  */
 function recordExchanges() {

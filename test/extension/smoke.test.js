@@ -9,7 +9,7 @@
  * - its content script runs in web pages;
  * - the popup, opened over a Nuxeo tab, connects and shows the server;
  * - the popup, about, json and es-reindex pages log no error, except the errors
- *   of catalogued defects (test/README.md), which are known failures.
+ *   of known defects (support/known-errors.js), which are known failures.
  * Features are not tested in depth here: the unit tests and the popup
  * functional tests do that. `pnpm test:smoke` builds the extension first.
  */

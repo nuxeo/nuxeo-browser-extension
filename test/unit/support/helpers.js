@@ -275,9 +275,8 @@ export async function captureUnhandledRejections(run) {
 }
 
 /**
- * Checks what captureUnhandledRejections() collected in a passing test whose
- * scenario cannot avoid the leak of a known defect (see rule 5 in
- * test/README.md): every reason must be that leak (`isKnown(reason)`), and
+ * Checks what captureUnhandledRejections() collected in a passing test:
+ * every reason must be that leak (`isKnown(reason)`), and
  * there may be at most `max` of them. Nothing leaking at all, as once the
  * defect is fixed, also passes.
  */

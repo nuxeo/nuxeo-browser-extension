@@ -215,7 +215,7 @@ describe('StudioHotReloader', () => {
         .rejects.toSatisfy((error) => error.response instanceof Response && error.response.status === 401);
     });
 
-    // Servers whose hot reload answers 204 No Content (README: "Nuxeo 8.2 +") get '{}' from
+    // Servers whose hot reload answers 204 No Content (the repository README: "Nuxeo 8.2 +") get '{}' from
     // executeOperation, but reload() looks for a 204 in the first list entry, which no
     // server sends; that entry branch is part of this defect and is not pinned.
     it.fails('KD-47: notifies a completed hot reload when the server answers 204 No Content', async () => {

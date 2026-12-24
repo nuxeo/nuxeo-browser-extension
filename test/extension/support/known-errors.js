@@ -1,8 +1,7 @@
 /*
- * Errors that a catalogued defect makes a page log today (test/README.md,
- * "Known defects at baseline"). Page-health checks leave them out; each one
- * also has a known-failure test that expects no error at all, so that the
- * test fails once the defect is fixed.
+ * Errors that a known defect (cited by its KD-xx id) makes a page log today.
+ * Page-health checks leave them out; each one also has a known-failure test
+ * that expects no error at all, so that the test fails once the defect is fixed.
  */
 export const KNOWN_ERRORS = [
   {
