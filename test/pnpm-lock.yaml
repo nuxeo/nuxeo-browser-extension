@@ -10,7 +10,7 @@ overrides:
   cross-spawn: 7.1.1
   minimatch@3: 3.1.3
   minimatch@5: 5.1.8
-  minimatch@9: 11.0.8
+  minimatch@9: 11.0.10
   qs: 6.16.1
   brace-expansion@1: 1.1.21
   brace-expansion@2: 2.1.7
@@ -19,8 +19,8 @@ overrides:
   ws: 8.21.0
   form-data@2: 2.5.6
   form-data@4: 4.0.6
-  tmp: 0.2.6
-  serialize-javascript: 7.0.5
+  tmp: 0.2.7
+  serialize-javascript: 7.1.3
   lodash: 4.18.0
   picomatch: 2.3.2
   diff@5: 5.2.2
@@ -32,6 +32,7 @@ overrides:
   serve-static: 1.16.0
   body-parser: 1.20.3
   express: 4.20.0
+  proxy-addr: 2.0.8
   braces: 3.0.3
   ejs: 3.1.10
   basic-ftp: 6.2.4
@@ -168,7 +169,7 @@ packages:
       string-argv: 0.3.2
       strip-ansi: 6.0.1
       supports-color: 8.1.1
-      tmp: 0.2.6
+      tmp: 0.2.7
       util-arity: 1.1.0
       verror: 1.10.1
       xmlbuilder: 15.1.1
@@ -1905,7 +1906,7 @@ packages:
       on-finished: 2.4.1
       parseurl: 1.3.3
       path-to-regexp: 0.1.10
-      proxy-addr: 2.0.7
+      proxy-addr: 2.0.8
       qs: 6.16.1
       range-parser: 1.2.1
       safe-buffer: 5.2.1
@@ -1929,7 +1930,7 @@ packages:
     dependencies:
       chardet: 0.7.0
       iconv-lite: 0.4.24
-      tmp: 0.2.6
+      tmp: 0.2.7
     dev: true
 
   /extract-zip@2.0.1:
@@ -2259,7 +2260,7 @@ packages:
     dependencies:
       foreground-child: 3.1.1
       jackspeak: 3.4.3
-      minimatch: 11.0.8
+      minimatch: 11.0.10
       minipass: 7.1.3
       package-json-from-dist: 1.0.1
       path-scurry: 1.11.1
@@ -3016,8 +3017,8 @@ packages:
     engines: {node: ^12.20.0 || ^14.13.1 || >=16.0.0}
     dev: true
 
-  /minimatch@11.0.8:
-    resolution: {integrity: sha512-nFQuYSTVrGvysVBps5Ih+0BdnYFN/Cj3C816r6+p7yK+FHrVLGE4O4N9AFwykrlNlvM2HYt+Rad1Uiro6h88Ig==}
+  /minimatch@11.0.10:
+    resolution: {integrity: sha512-L3/cjhQ5E6lft0VCp/2mO3Ic74RnutKy3rz7iGwp/6w1hKcO262g2rbfacFyw6eBig5OdI0nu5PpuA0/WQs9Tw==}
     engines: {node: 20 || >=22}
     dependencies:
       '@isaacs/nonrecursive-glob-match': 1.1.10
@@ -3069,7 +3070,7 @@ packages:
       log-symbols: 4.1.0
       minimatch: 5.1.8
       ms: 2.1.3
-      serialize-javascript: 7.0.5
+      serialize-javascript: 7.1.3
       strip-json-comments: 3.1.1
       supports-color: 8.1.1
       workerpool: 6.2.1
@@ -3459,8 +3460,8 @@ packages:
     resolution: {integrity: sha512-SVtmxhRE/CGkn3eZY1T6pC8Nln6Fr/lu1mKSgRud0eC73whjGfoAogbn78LkD8aFL0zz3bAFerKSnOl7NlErBA==}
     dev: true
 
-  /proxy-addr@2.0.7:
-    resolution: {integrity: sha512-llQsMLSUDUPT44jdrU/O37qlnifitDP+ZwrmmZcoSKyLKvtZxpyV0n2/bD/N4tBAAZ/gJEdZU7KMraoK1+XYAg==}
+  /proxy-addr@2.0.8:
+    resolution: {integrity: sha512-5nnx0yGyVUcY6t9RnWcARWtwT9F1D8O9rt08htPvnd49W1IgZtmLkhu9WfMzQj1cFxjHIO6connUNVW5k7AVyQ==}
     engines: {node: '>= 0.10'}
     dependencies:
       forwarded: 0.2.0
@@ -3859,8 +3860,8 @@ packages:
       type-fest: 2.19.0
     dev: true
 
-  /serialize-javascript@7.0.5:
-    resolution: {integrity: sha512-F4LcB0UqUl1zErq+1nYEEzSHJnIwb3AF2XWB94b+afhrekOUijwooAYqFyRbjYkm2PAKBabx6oYv/xDxNi8IBw==}
+  /serialize-javascript@7.1.3:
+    resolution: {integrity: sha512-kYEnegpAxWFjUw3dSYdSM9zVlTrsxDbsSkq/qd3B7VanqyJ+JdDy6qVyuqVGBhSfuD/rLZQEKuXsO5KZFCrVYQ==}
     engines: {node: '>=20.0.0'}
     dev: false
 
@@ -4232,8 +4233,8 @@ packages:
     resolution: {integrity: sha512-Eet/eeMhkO6TX8mnUteS9zgPbUMQa4I6Kkp5ORiBD5476/m+PIRiumP5tmh5ioJpH7k51Kehawy2UDfsnxxY8Q==}
     dev: true
 
-  /tmp@0.2.6:
-    resolution: {integrity: sha512-5sJPdPjfI5Kx+qbrDesxkglRBxW//g7hCsqspEjwkewGvBMGIKMOTKzLt1hFVJzyadba3lDUN20O9qhvbQUSTA==}
+  /tmp@0.2.7:
+    resolution: {integrity: sha512-e0votIpp4Uo2AJYSzVHV6xCcawuiez3DzqDAbrTc3YxBkplN6e+dM13ZeIcZnDg/QpSuU2zfZ3rzwY8ukEnaXw==}
     engines: {node: '>=14.14'}
     dev: true
 
@@ -4509,7 +4510,7 @@ packages:
       is-plain-obj: 4.1.0
       lodash.clonedeep: 4.5.0
       lodash.zip: 4.2.0
-      minimatch: 11.0.8
+      minimatch: 11.0.10
       puppeteer-core: 20.9.0
       query-selector-shadow-dom: 1.0.1
       resq: 1.11.0
