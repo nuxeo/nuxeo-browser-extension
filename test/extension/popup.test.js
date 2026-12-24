@@ -72,8 +72,8 @@ const sha512 = (text) => createHash('sha512').update(text).digest('hex');
 
 /** Changes fields of the Connect registration that the server reports. */
 function registration(fields) {
-  const original = mock.scripts['connect-registration'];
-  mock.scripts['connect-registration'] = () => ({ ...original(), ...fields });
+  const original = mock.scripts.get('connect-registration');
+  mock.scripts.set('connect-registration', () => ({ ...original(), ...fields }));
 }
 
 /** Opens a tab (a Web UI page by default), then the popup over it, connected to the server. */
@@ -147,7 +147,7 @@ describe('connection and state display', () => {
 
   it('shows that no Studio project is associated with the server, and notifies it', async () => {
     registration({ package: undefined });
-    mock.scripts['developed-studio-projects'] = () => ({ developmentMode: true, projects: [] });
+    mock.scripts.set('developed-studio-projects', () => ({ developmentMode: true, projects: [] }));
 
     const { popup } = await openPopup();
     await waitUntil(async () => (await textOf(popup, 'div.studio-package-name')) !== '', 'the Studio project is shown');
@@ -332,7 +332,7 @@ describe('Studio and developer actions', () => {
   });
 
   it('notifies a hot reload that the server reports as failed', async () => {
-    mock.operations['Service.HotReloadStudioSnapshot'] = () => [{ status: 'error', message: 'The Studio snapshot is not valid.' }];
+    mock.operations.set('Service.HotReloadStudioSnapshot', () => [{ status: 'error', message: 'The Studio snapshot is not valid.' }]);
     const { popup } = await openPopup();
 
     await popup.click('#hot-reload-button');
@@ -345,11 +345,11 @@ describe('Studio and developer actions', () => {
   });
 
   it.fails('KD-16: reports a hot reload request that the server refuses with its error, not an internal error', async () => {
-    mock.operations['Service.HotReloadStudioSnapshot'] = () => ({
+    mock.operations.set('Service.HotReloadStudioSnapshot', () => ({
       status: 500,
       type: 'application/json',
       body: JSON.stringify({ 'entity-type': 'exception', status: 500, message: 'Snapshot unavailable' }),
-    });
+    }));
     const { popup } = await openPopup();
 
     await popup.click('#hot-reload-button');

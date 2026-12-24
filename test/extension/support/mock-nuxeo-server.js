@@ -25,8 +25,8 @@
  *
  * It sends no CORS headers, like a real Nuxeo server. Every request is recorded
  * in `requests`, with its query parameters and its operation parameters and
- * input. Answers can be changed per test through `user`, `scripts`,
- * `operations`, `searchResults` and `documents`.
+ * input. Answers can be changed per test through `user`, `searchResults`,
+ * `documents`, and the `scripts` and `operations` Maps.
  */
 import http from 'node:http';
 
@@ -144,18 +144,6 @@ const readBody = (request) => new Promise((resolve, reject) => {
 // The script name is the file name of the multipart "input" part (Nuxeo.Blob name).
 const scriptNameOf = (body) => (/name="input"; filename="([^"]+)"/.exec(body) || [])[1];
 
-// The automation request: a JSON body, or the "params" part of a multipart body.
-// The handler registered under `name`, a name taken from the request: an own
-// property that is a function, so that a name such as "constructor" or
-// "toString" never reaches a method of Object.prototype.
-function handlerOf(handlers, name) {
-  if (Object.prototype.hasOwnProperty.call(handlers, name)) {
-    const handler = handlers[name];
-    if (typeof handler === 'function') return handler;
-  }
-  return undefined;
-}
-
 const parsedJson = (candidate) => {
   try {
     const parsed = JSON.parse(candidate);
@@ -165,6 +153,7 @@ const parsedJson = (candidate) => {
   }
 };
 
+// The automation request: a JSON body, or the "params" part of a multipart body.
 function automationRequestOf(body) {
   const multipartParams = (/name="params"[^\r\n]*\r\n(?:[^\r\n]+\r\n)*\r\n([^\r\n]*)/.exec(body) || [])[1];
   return parsedJson(body) || parsedJson(multipartParams) || {};
@@ -177,10 +166,11 @@ function automationRequestOf(body) {
  * @param {string} [options.productVersion] what /json/cmis reports
  * @returns {Promise<object>} the server: { origin, serverUrl, webUiUrl, connectUrl,
  *   requests, user, scripts, operations, searchResults, documents, close() }.
- *   Replace `user`, an entry of `scripts` (by script name) or `operations` (by
- *   operation id, called with { params, input }), `searchResults` (documents
- *   any search answers) or `documents` to change an answer. A function may
- *   return { status, type, body } for a raw HTTP answer.
+ *   Replace `user`, `searchResults` (the documents any search answers) or
+ *   `documents`, or set an entry of the `scripts` Map (by script name) or the
+ *   `operations` Map (by operation id, called with { params, input }), to
+ *   change an answer. A function may return { status, type, body } for a raw
+ *   HTTP answer.
  */
 export async function startMockNuxeo({ contextPath = 'nuxeo', productVersion = PRODUCT_VERSION } = {}) {
   const requests = [];
@@ -224,11 +214,14 @@ export async function startMockNuxeo({ contextPath = 'nuxeo', productVersion = P
       const { params = {}, input } = automationRequestOf(body);
       Object.assign(record, { operation, params, input });
       if (operation === 'RunInputScript') {
-        const answer = handlerOf(mock.scripts, record.script);
-        return answer ? answerOf(await answer({ params, body })) : exception(500, `Unknown script ${record.script}`);
+        // A Map: a name taken from the request never reaches a method of Object.prototype.
+        const answer = mock.scripts.get(record.script);
+        return typeof answer === 'function'
+          ? answerOf(await answer({ params, body }))
+          : exception(500, `Unknown script ${record.script}`);
       }
-      const answer = handlerOf(mock.operations, operation);
-      return answer ? answerOf(await answer({ params, input })) : notFound(path);
+      const answer = mock.operations.get(operation);
+      return typeof answer === 'function' ? answerOf(await answer({ params, input })) : notFound(path);
     }
     if (method === 'GET' && path === `${base}/api/v1/search/execute`) {
       return json({
@@ -285,8 +278,8 @@ export async function startMockNuxeo({ contextPath = 'nuxeo', productVersion = P
     serverUrl: `${origin}${base}`,
     webUiUrl: `${origin}${base}/ui/#!/home`,
     connectUrl: `${origin}/connect/nuxeo/site/`,
-    scripts: defaultScripts(origin),
-    operations: defaultOperations(mock),
+    scripts: new Map(Object.entries(defaultScripts(origin))),
+    operations: new Map(Object.entries(defaultOperations(mock))),
     /** The recorded requests for an automation operation (or Groovy script). */
     operationCalls: (operation) => requests.filter((request) => request.operation === operation),
     close: () => new Promise((resolve) => {
