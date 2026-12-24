@@ -20,7 +20,7 @@ The unit tests record what the extension does **today**, so that a Dependabot bu
 pnpm test
 ```
 
-This runs every `test/unit/**/*.test.js` file once with coverage. The text summary prints in the terminal and the HTML report goes to `coverage/unit/index.html`. The run fails if coverage drops below the thresholds in `vitest.config.js`: 1 point below the baseline for the whole layer, and 5 points below it for each file, so losing the tests of one module fails the run. That does not hold for `main/messaging.integration.test.js` and `harness/harness.test.js`: other files run the same code, so losing them goes unnoticed.
+This runs every `test/unit/**/*.test.js` file once with coverage. The text summary prints in the terminal and the HTML report goes to `coverage/unit/index.html`. The run fails if coverage drops below the thresholds in `vitest.config.js`: 90% for the whole layer (statements, branches, functions and lines; today it is about 95%), and 5 points below its baseline for each file, so losing the tests of one module fails the run. That does not hold for `main/messaging.integration.test.js` and `harness/harness.test.js`: other files run the same code, so losing them goes unnoticed.
 
 ```bash
 pnpm test:watch
