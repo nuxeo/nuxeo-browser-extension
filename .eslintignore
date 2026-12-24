@@ -1,1 +1,5 @@
 test/**
+!test/unit/
+!test/unit/**
+!test/extension/
+!test/extension/**
