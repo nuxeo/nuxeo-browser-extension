@@ -145,6 +145,17 @@ const readBody = (request) => new Promise((resolve, reject) => {
 const scriptNameOf = (body) => (/name="input"; filename="([^"]+)"/.exec(body) || [])[1];
 
 // The automation request: a JSON body, or the "params" part of a multipart body.
+// The handler registered under `name`, a name taken from the request: an own
+// property that is a function, so that a name such as "constructor" or
+// "toString" never reaches a method of Object.prototype.
+function handlerOf(handlers, name) {
+  if (Object.prototype.hasOwnProperty.call(handlers, name)) {
+    const handler = handlers[name];
+    if (typeof handler === 'function') return handler;
+  }
+  return undefined;
+}
+
 const parsedJson = (candidate) => {
   try {
     const parsed = JSON.parse(candidate);
@@ -213,10 +224,10 @@ export async function startMockNuxeo({ contextPath = 'nuxeo', productVersion = P
       const { params = {}, input } = automationRequestOf(body);
       Object.assign(record, { operation, params, input });
       if (operation === 'RunInputScript') {
-        const answer = mock.scripts[record.script];
+        const answer = handlerOf(mock.scripts, record.script);
         return answer ? answerOf(await answer({ params, body })) : exception(500, `Unknown script ${record.script}`);
       }
-      const answer = mock.operations[operation];
+      const answer = handlerOf(mock.operations, operation);
       return answer ? answerOf(await answer({ params, input })) : notFound(path);
     }
     if (method === 'GET' && path === `${base}/api/v1/search/execute`) {
