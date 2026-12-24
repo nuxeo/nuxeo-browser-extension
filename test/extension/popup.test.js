@@ -306,7 +306,7 @@ describe('search', () => {
     expect(unexpectedErrors(extension).map(describeError)).toEqual([]);
   });
 
-  it.fails('KD-67: escapes every quote of the searched term in the NXQL it sends', async () => {
+  it('escapes every quote of the searched term in the NXQL it sends', async () => {
     const { popup } = await openPopup();
 
     await search(popup, 'say "hi" and "bye"');
