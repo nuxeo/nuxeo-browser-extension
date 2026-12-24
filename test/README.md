@@ -5,6 +5,7 @@ The repository has two test suites.
 | Suite | Location | How to run | What it needs |
 |---|---|---|---|
 | Unit tests (Vitest) | `test/unit/` | `pnpm test` at the repository root | Node (the version in `.nvmrc`, 22; Vitest 3 supports Node 18, 20 and 22 or later) and `pnpm install`. No Nuxeo server, network, credentials or browser. |
+| Smoke test of the built extension (Vitest + Puppeteer) | `test/extension/` | `pnpm test:smoke` at the repository root | The same, plus Chrome for Testing, which Puppeteer downloads during `pnpm install`. No Nuxeo server, network or credentials. |
 | End-to-end tests (WebdriverIO + Cucumber) | `test/features/`, `test/wdio.conf.mjs` (separate package) | `cd test && pnpm install`, then WebdriverIO | A browser and a Nuxeo server. These tests do not pass today (see the last section). |
 
 ## Unit tests
@@ -50,7 +51,7 @@ Calls that a UI page makes are also tested through a real `ServiceWorkerBridge` 
 
 Two areas are not covered here:
 - **The UI pages** (`src/popup`, `src/json`, `src/about`, `src/options`). They are covered by BDE-363 (popup functional tests against a mock Nuxeo server).
-- **The built bundle**: the manifest, the Vite output, minification. This is covered by BDE-362 (headless smoke test of the built extension). Unit tests run the unbundled source, so they cannot catch a build change. For example, if a Vite or terser bump stops keeping class names, `ServiceWorkerBridge.isComponentError()` and the `'<Class>.<member>'` availability messages would break unnoticed.
+- **The built bundle**: the manifest, the Vite output, minification. The [smoke test](#smoke-test-of-the-built-extension) covers it. Unit tests run the unbundled source, so they cannot catch a build change, for example a Vite or terser bump that stops keeping the class names that `ServiceWorkerBridge.isComponentError()` and the `'<Class>.<member>'` availability messages rely on.
 
 ### Test support (`test/unit/support/`)
 
@@ -77,7 +78,7 @@ How `fake-chrome.js` behaves like Chrome:
 Not modelled:
 - The user gesture that `permissions.request` needs.
 - An origin that only the content scripts match. Chrome treats a request for it as already granted (to scripts, without host access); the fake refuses it instead, so that removing an optional host permission from the manifest stays visible.
-- The reset of a tab's action state (enabled, badge) that Chrome does when the tab loads another page. The fake keeps that state until the extension changes it or the tab is closed.
+- The reset of a tab's action state (enabled, badge) that Chrome does when the tab loads another page (confirmed in Chrome 160 with the smoke test's harness). The fake keeps that state until the extension changes it or the tab is closed.
 
 Helpers in `helpers.js`:
 - **Workers:** `createWorker`, `createWorkerScope` (a stand-in for `self`), `activatedWorker`, `connectWorker`, `connectedWorker`, `useRealisticServer`.
@@ -110,9 +111,57 @@ ESLint covers `test/unit` (`test/unit/.eslintrc.cjs`) and `vitest.config.js`. Ru
 - **`ERROR: Coverage for ... does not meet ... threshold`.** A change added code that no test runs, or tests were lost. Add tests for the new code. If the drop is intended, lower that file's floor in `vitest.config.js` and say why in the commit. (The branch count of a file can differ by one between runs, a quirk of V8 coverage; the floors leave room for it.)
 - **The run never ends and the worker runs out of memory.** A promise loop that never yields is the usual cause, for example a component walk that follows the `worker` back-reference. Test timeouts cannot stop such a loop, so `vitest.config.js` caps the worker heap to make it fail fast. `fake-nuxeo.js` also stops runaway reconnection loops after 100 `connect()` calls in one test.
 
+## Smoke test of the built extension
+
+### What it checks
+
+`pnpm test:smoke` builds the extension the way releases are built (`NODE_ENV=production`: minified, development mode off). It then loads `dist/chrome` in headless Chrome for Testing with Puppeteer, against a mock Nuxeo server on `127.0.0.1`, and checks that:
+- the extension installs (Chrome refuses one whose manifest names a missing file, such as `content-script.js`) and its service worker starts without an error;
+- the bundle keeps the class names that the code compares at run time;
+- the worker answers the component inventory request that a UI page sends first;
+- the content script runs in web pages;
+- the popup, opened over a mock Nuxeo tab, connects and shows the server, its version and the Studio project, with no error dialog, and the tab's toolbar action stays enabled;
+- the popup, about, json and es-reindex pages log no uncaught error, unhandled rejection, console error or failed resource load, except the errors of catalogued defects.
+
+It takes about 20 seconds, build included. It does not test features in depth: the unit tests and the popup functional tests (BDE-363) do.
+
+### Running it
+
+```bash
+pnpm test:smoke
+```
+
+- `pnpm test:smoke:dev` does the same with a development build (`pnpm build:chrome`). Both commands overwrite `dist/chrome`.
+- `EXTENSION_DIR=<folder> pnpm exec vitest run --config vitest.smoke.config.js` tests another unpacked build without building, for example an unzipped release.
+- `HEADLESS=false` shows the browser.
+- Puppeteer downloads Chrome for Testing into `~/.cache/puppeteer` during `pnpm install`. If it is missing, run `pnpm exec puppeteer browsers install chrome`. Branded Chrome cannot be used: since Chrome 137 it does not load unpacked extensions from the command line.
+
+### Test support (`test/extension/support/`)
+
+| File | What it provides |
+|---|---|
+| `mock-nuxeo-server.js` | `startMockNuxeo()` answers what the extension asks a Nuxeo 2023 server through the `nuxeo` client: `/json/cmis`, login, the user, the Groovy scripts (recognised by their file name), automation operations and `/runningstatus`. It also serves a Web UI page and a minimal Studio under `/connect/`, so the Connect URL of the registration stays local. Like a real server, it sends no CORS headers. Every request is recorded in `requests`; replace an entry of `scripts` or `operations` to change an answer. `startWebsite()` starts a site that is not a Nuxeo server. |
+| `extension-browser.js` | `launchExtension()` starts a fresh browser with the extension installed and returns its service worker, the `errors` reported by every page and the worker from their first line, and helpers: `openPage`, `openExtensionPage`, `openPopup` (over the active tab, as a toolbar click does), `sendRuntimeMessage`, `waitFor` (which lists the reported errors when it times out) and `developmentMode`. |
+| `global-setup.js` | Loads the build once. The run stops at once with Chrome's message when the extension does not load; otherwise the tests learn whether it is a development or production build. |
+
+The popup functional tests (BDE-363) reuse these.
+
+### Known defects in the smoke test
+
+An error caused by a catalogued defect is listed in `KNOWN_ERRORS` (`smoke.test.js`) and left out of its page's health check. A known-failure test, `it.fails('KD-xx: ...')`, asserts that the page logs nothing at all, so it fails once the defect is fixed. Today only KD-64 is listed, for production builds.
+
+### When it fails
+
+- **The run stops before any test, with a message from Chrome** (for example `Could not load JavaScript 'content-script.js' for script.`): the build is broken, and the extension would not load for users either.
+- **"installs, and the service worker ... starts without an error" fails**: the worker throws or rejects at startup. The failure lists the error.
+- **A "page logs no error" test fails**: the listed errors name the page, the file and the error.
+- **"Timed out waiting until ..."**: a page did not reach its state. The message lists what the extension reported.
+- **"keeps the class names that the worker compares at run time" fails**: the bundler renames classes (terser `keep_classnames`), which the code relies on.
+- **A `KD-xx` known-failure test fails ("expected to fail" but passed)**: as for the unit tests, check the new behaviour and update the test and the table below.
+
 ## Known defects at baseline
 
-These defects were found while writing the unit tests. The behaviour was recorded on branch BDE-361, based on master at commit 0316231. None are fixed in BDE-361. Each one has known-failure tests (`it.fails`) named after its id, except where a note says otherwise. Line numbers refer to that commit.
+These defects were found while writing the unit tests and the smoke test. The behaviour was recorded on branch BDE-361, based on master at commit 0316231. None are fixed in BDE-361. Each one has known-failure tests (`it.fails`) named after its id, except where a note says otherwise. Line numbers refer to that commit.
 
 **Legend:** **LB** means load-bearing (pinned, see rule 3). **Code reading** means it cannot be reproduced while another defect masks it.
 
@@ -175,7 +224,7 @@ These defects were found while writing the unit tests. The behaviour was recorde
 | KD-45 | `server-connector.js:130-131` | For a refused connection, `connect()` starts `notifyError()` and drops the promise. When Chrome cannot show the notification, the failure becomes an unhandled rejection. | `server-connector.connection.test.js` |
 | KD-46 | `server-connector.js:209-221` | `asDevelopedStudioProjects()` flags every project whose live preview is off with `inError`, even when the status check succeeded. No UI code reads `inError` today. | `server-connector.operations.test.js` |
 | KD-58 | `tab-navigation-handler.js:38-40`, `server-connector.js:151-156` | `disableTabExtension()` fires its three `chrome.action` calls without awaiting or catching them, and the disconnect drops its promise too. The worker has no `tabs.onRemoved` listener, so after the user closes the server tab, every page load that the content script reports as not Nuxeo leaks three `No tab with id: <id>.` rejections. Because of KD-10, that repeats on every later page load. Today such a page is in another tab (KD-63), so a KD-63 fix that ignores pages in other tabs also flips the test. After a KD-63 fix that checks the sender only while a server tab is known, the leak stays reachable through KD-10: the server tab leaves the server (a real disconnect), is closed, and then a page in another tab disconnects again. Use that as the new trigger. The test checks only the leak, so a `tabs.onRemoved` fix flips it too. | `server-connector.connection.test.js` |
-| KD-63 | `src/main/content-script.js:14-21`, `service-worker.js:32-106`, `server-connector.js:151-156` | The content script of every page whose origin does not answer `/nuxeo/json/cmis` with JSON and an OK status (any site that is not a Nuxeo server; see also the open question on context paths), in any tab, sends `serverConnector.disconnect`, and the worker disconnects without checking which tab sent it. So once the popup has connected, opening any other site in another tab disconnects the worker and disables the server tab's action (light red `D` badge); a disabled action does not open its popup. The content script only seems meant to notice the server tab leaving the server; the product owner should confirm. Whether reloading the server tab gives the action back (Chrome clears a tab's action state when it loads another page) is for BDE-362 to check in a browser. | `content-script.test.js` |
+| KD-63 | `src/main/content-script.js:14-21`, `service-worker.js:32-106`, `server-connector.js:151-156` | The content script of every page whose origin does not answer `/nuxeo/json/cmis` with JSON and an OK status (any site that is not a Nuxeo server; see also the open question on context paths), in any tab, sends `serverConnector.disconnect`, and the worker disconnects without checking which tab sent it. So once the popup has connected, opening any other site in another tab disconnects the worker and disables the server tab's action (light red `D` badge); a disabled action does not open its popup. The content script only seems meant to notice the server tab leaving the server; the product owner should confirm. Confirmed in Chrome 160 with the smoke test's harness: the server tab's action stays disabled until the tab loads a page again (reload or full navigation), which resets it; the worker stays disconnected until the popup connects again. | `content-script.test.js` |
 
 ### Studio hot reload, re-indexing, notifications, JSON viewer
 
@@ -222,6 +271,7 @@ These defects were found while writing the unit tests. The behaviour was recorde
 |---|---|---|
 | KD-25 | `src/popup/index.js:153` | `hideDependencyError()` empties `$('deps-list')` (missing `#`), so the dependency-mismatch list is never cleared and grows each time it is shown. |
 | KD-26 | `src/about/index.js:28-50` | The about page reads `worker.tabActivator`, a component that does not exist. The Apache licence and Feedback links throw, and their click handlers are bound twice. |
+| KD-64 | `src/popup/index.js:434-439` | Production builds only (development mode off). The popup calls `worker.asDevelopmentMode()` without handling its rejection, so every time it opens it logs `Uncaught (in promise) ComponentError` for `DevelopmentMode.asPromise unavailale` (sic). Nothing visible breaks. Found by the smoke test, where it is a known failure (`extension/smoke.test.js`). |
 | KD-27 | `src/popup/index.js:116` | The forbidden-domain alert passes `onClose` to SweetAlert2, which v11 no longer supports (`didClose`/`willClose`), so the popup does not close when the alert is dismissed. |
 | (candidate) | `src/popup/index.js:410-418` | `worker.buildInfo.browserVendor()` returns a Promise through the bridge, but the popup compares it synchronously with `'Firefox'` and `'Chrome'`. The worker answers `'chrome'` in lower case anyway. The Firefox storage-button adjustment and the Chrome < 72 live-preview notice never run. |
 | (candidate) | `src/popup/index.js:384-404` | The lock button (`#grant`) revokes by calling `permissions.remove` with the required `cookies` permission (and the Connect origin, which is required or matched by the content scripts). Chrome always refuses that (`You cannot remove required permissions.`); the error is only logged, so the lock never closes again. |
@@ -250,4 +300,4 @@ The WebdriverIO 8 + Cucumber suite in `test/` is a separate package. It does not
 - It never enables chai's `should`.
 - It fails to load as ESM.
 
-BDE-362 (headless smoke test against a mock Nuxeo server) and BDE-363 (popup functional tests) replace it.
+The [smoke test](#smoke-test-of-the-built-extension) (BDE-362) and the popup functional tests (BDE-363) replace it.
