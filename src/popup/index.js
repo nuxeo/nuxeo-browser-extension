@@ -24,6 +24,7 @@ import debounce from 'just-debounce';
 import DOMPurify from 'dompurify';
 import NuxeoServerVersion from 'nuxeo/lib/server-version';
 import Swal from 'sweetalert2';
+import fulltextQueryOf from './fulltext-query';
 
 import ServiceWorkerBridge from '../service-worker-bridge';
 
@@ -986,20 +987,7 @@ function loadPage(worker, options = { forceForbiddenDomains: false }) {
                 $('#loading-gif').css('display', 'none');
                 $('#search').css('text-indent', '5px');
               } else {
-                let searchTerm = input;
-                if (searchTerm.indexOf('_') > -1) {
-                  searchTerm = searchTerm.replace(/_/g, '&UNDERSCORE');
-                }
-                if (searchTerm.indexOf('\\') > -1) {
-                  searchTerm = searchTerm.replace('\\', '&BACKSLASH');
-                }
-                if (searchTerm.indexOf('"') > -1) {
-                  searchTerm = searchTerm.replace('"', '\\"');
-                }
-                if (searchTerm.indexOf("'") > -1) {
-                  searchTerm = searchTerm.replace("'", "\\'");
-                }
-                const jsonQuery = `SELECT * FROM Document WHERE ecm:fulltext = "${searchTerm}"`;
+                const jsonQuery = fulltextQueryOf(input);
                 docSearch(jsonQuery, input);
                 $('#loading-gif').css('display', 'none');
                 $('#search').css('text-indent', '5px');
