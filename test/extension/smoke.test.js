@@ -21,7 +21,10 @@ import {
 } from 'vitest';
 
 import { COMPONENT_NAMES } from '../unit/support/helpers';
-import { DIST, describeError, launchExtension } from './support/extension-browser';
+import {
+  DIST, describeError, launchExtension, waitUntil,
+} from './support/extension-browser';
+import { isKnownError } from './support/known-errors';
 import {
   PRODUCT_VERSION, STUDIO_PROJECT, startMockNuxeo, startWebsite,
 } from './support/mock-nuxeo-server';
@@ -59,15 +62,6 @@ afterEach(async () => {
 
 const extensionErrors = () => extension.errors.ofExtension(extension.extensionId);
 
-async function waitUntil(condition, description, timeout = 10000) {
-  const deadline = Date.now() + timeout;
-  while (!condition()) {
-    if (Date.now() > deadline) throw new Error(`Timed out after ${timeout} ms waiting until ${description}`);
-    // eslint-disable-next-line no-await-in-loop
-    await new Promise((resolve) => { setTimeout(resolve, 100); });
-  }
-}
-
 /** Opens the popup over a mock Nuxeo tab and waits until it shows the connected server. */
 async function openConnectedPopup() {
   const tab = await extension.openPage(mock.webUiUrl);
@@ -90,22 +84,6 @@ const PAGES = {
   json: () => extension.openExtensionPage('json/index.html'),
   'es-reindex': () => extension.openExtensionPage('es-reindex/index.html'),
 };
-
-// Errors that a catalogued defect makes a page log today (test/README.md, "Known defects at baseline").
-const KNOWN_ERRORS = [
-  {
-    kd: 'KD-64',
-    page: 'popup',
-    // In a production build, the popup's unguarded asDevelopmentMode() call rejects unhandled with
-    // the bridge's ComponentError for 'DevelopmentMode.asPromise unavailale' (sic). Both names come
-    // from class names: if the bundler stops keeping them, this error no longer matches and fails.
-    matches: (entry) => entry.kind === 'exception'
-      && String(entry.text).startsWith('ComponentError: ')
-      && /"message":"DevelopmentMode\.asPromise /.test(entry.details || ''),
-  },
-];
-
-const isKnownError = (page, entry) => KNOWN_ERRORS.some((known) => known.page === page && known.matches(entry));
 
 describe('the built extension in headless Chrome for Testing', () => {
   it('installs, and the service worker of its manifest starts without an error', async () => {

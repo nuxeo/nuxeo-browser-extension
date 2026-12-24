@@ -5,7 +5,8 @@ The repository has two test suites.
 | Suite | Location | How to run | What it needs |
 |---|---|---|---|
 | Unit tests (Vitest) | `test/unit/` | `pnpm test` at the repository root | Node (the version in `.nvmrc`, 22; Vitest 3 supports Node 18, 20 and 22 or later) and `pnpm install`. No Nuxeo server, network, credentials or browser. |
-| Smoke test of the built extension (Vitest + Puppeteer) | `test/extension/` | `pnpm test:smoke` at the repository root | The same, plus Chrome for Testing, which Puppeteer downloads during `pnpm install`. No Nuxeo server, network or credentials. |
+| Smoke test of the built extension (Vitest + Puppeteer) | `test/extension/smoke.test.js` | `pnpm test:smoke` at the repository root | The same, plus Chrome for Testing, which Puppeteer downloads during `pnpm install`. No Nuxeo server, network or credentials. |
+| Popup functional tests (Vitest + Puppeteer) | `test/extension/popup.test.js` | `pnpm test:popup` at the repository root | The same as the smoke test. |
 | End-to-end tests (WebdriverIO + Cucumber) | `test/features/`, `test/wdio.conf.mjs` (separate package) | `cd test && pnpm install`, then WebdriverIO | A browser and a Nuxeo server. These tests do not pass today (see the last section). |
 
 ## Unit tests
@@ -50,7 +51,7 @@ This runs one file. Add `-t "<part of a test name>"` to run one test.
 Calls that a UI page makes are also tested through a real `ServiceWorkerBridge` over the fake runtime messaging. That messaging JSON-serializes requests and answers the way Chrome does, so the tests see what the popup actually receives.
 
 Two areas are not covered here:
-- **The UI pages** (`src/popup`, `src/json`, `src/about`, `src/options`). The planned popup functional tests, against a mock Nuxeo server, will cover them.
+- **The UI pages** (`src/popup`, `src/json`, `src/about`, `src/options`). The [popup functional tests](#popup-functional-tests) cover them, in the built extension.
 - **The built bundle**: the manifest, the Vite output, minification. The [smoke test](#smoke-test-of-the-built-extension) covers it. Unit tests run the unbundled source, so they cannot catch a build change, for example a Vite or terser bump that stops keeping the class names that `ServiceWorkerBridge.isComponentError()` and the `'<Class>.<member>'` availability messages rely on.
 
 ### Test support (`test/unit/support/`)
@@ -101,7 +102,7 @@ Helpers in `helpers.js`:
 6. **Use benign inputs for security-sensitive code.** This covers credentials, cookies, URLs and Groovy script parameters. Tests check current behaviour with ordinary values; they do not probe for attacks.
 7. **Keep tests deterministic.** Use no network and no real waits, and do not depend on test order. Use fake timers where the code waits.
 
-ESLint covers `test/unit` (`test/unit/.eslintrc.cjs`) and `vitest.config.js`. Run `pnpm exec eslint test/unit vitest.config.js`.
+ESLint covers `test/unit` (`test/unit/.eslintrc.cjs`), `test/extension` (`test/extension/.eslintrc.cjs`) and both Vitest configurations. Run `pnpm exec eslint test/unit test/extension vitest.config.js vitest.extension.config.js`.
 
 ### When a test fails after a dependency bump or a security fix
 
@@ -123,7 +124,7 @@ ESLint covers `test/unit` (`test/unit/.eslintrc.cjs`) and `vitest.config.js`. Ru
 - the popup, opened over a mock Nuxeo tab, connects and shows the server, its version and the Studio project, with no error dialog, and the tab's toolbar action stays enabled;
 - the popup, about, json and es-reindex pages log no uncaught error, unhandled rejection, console error or failed resource load, except the errors of catalogued defects.
 
-It takes about 20 seconds, build included. It does not test features in depth: the unit tests and the planned popup functional tests do.
+It takes about 20 seconds, build included. It does not test features in depth: the unit tests and the popup functional tests do.
 
 ### Running it
 
@@ -132,7 +133,7 @@ pnpm test:smoke
 ```
 
 - `pnpm test:smoke:dev` does the same with a development build (`pnpm build:chrome`). Both commands overwrite `dist/chrome`.
-- `EXTENSION_DIR=<folder> pnpm exec vitest run --config vitest.smoke.config.js` tests another unpacked build without building, for example an unzipped release.
+- `EXTENSION_DIR=<folder> pnpm exec vitest run --config vitest.extension.config.js test/extension/smoke.test.js` tests another unpacked build without building, for example an unzipped release.
 - `HEADLESS=false` shows the browser.
 - Puppeteer downloads Chrome for Testing into `~/.cache/puppeteer` during `pnpm install`. If it is missing, run `pnpm exec puppeteer browsers install chrome`. Branded Chrome cannot be used: since Chrome 137 it does not load unpacked extensions from the command line.
 
@@ -140,15 +141,16 @@ pnpm test:smoke
 
 | File | What it provides |
 |---|---|
-| `mock-nuxeo-server.js` | `startMockNuxeo()` answers what the extension asks a Nuxeo 2023 server through the `nuxeo` client: `/json/cmis`, login, the user, the Groovy scripts (recognised by their file name), automation operations and `/runningstatus`. It also serves a Web UI page and a minimal Studio under `/connect/`, so the Connect URL of the registration stays local. Like a real server, it sends no CORS headers. Every request is recorded in `requests`; replace an entry of `scripts` or `operations` to change an answer. `startWebsite()` starts a site that is not a Nuxeo server. |
-| `extension-browser.js` | `launchExtension()` starts a fresh browser with the extension installed and returns its service worker, the `errors` reported by every page and the worker from their first line, and helpers: `openPage`, `openExtensionPage`, `openPopup` (over the active tab, as a toolbar click does), `sendRuntimeMessage`, `waitFor` (which lists the reported errors when it times out) and `developmentMode`. |
+| `mock-nuxeo-server.js` | `startMockNuxeo()` answers what the extension asks a Nuxeo 2023 server through the `nuxeo` client: `/json/cmis`, login, the user, the Groovy scripts (recognised by their file name), automation operations (hot reload, Elasticsearch, traces), NXQL search, documents by path or id, icons and `/runningstatus`. It also serves Web UI and `/site/` pages, and a minimal Studio under `/connect/`, so the Connect URL of the registration stays local. Like a real server, it sends no CORS headers. Every request is recorded in `requests`, with its query and its operation parameters and input. A test changes the answers through `user` (`MEMBER` is not an administrator), `scripts`, `operations`, `searchResults` and `documents` (`documentEntity()` builds one). `startWebsite()` starts a site that is not a Nuxeo server. |
+| `extension-browser.js` | `launchExtension()` starts a fresh browser with the extension installed and returns its service worker, the `errors` reported by every page and the worker from their first line, and helpers: `openPage`, `openExtensionPage`, `openPopup` (over the active tab, as a toolbar click does), `sendRuntimeMessage`, `waitFor` (which lists the reported errors when it times out), `developmentMode`, and what the worker did: `notifications()`, `createdTabs()` (the URLs as requested), `sessionRules()`, `storage()`, `reloadRequests()`. Only `127.0.0.1` resolves, so no test reaches an outside site. An extension that Puppeteer loaded does not survive its own `chrome.runtime.reload()`, so the reload is recorded instead of done. `waitUntil()` polls a Node-side condition. |
+| `known-errors.js` | The errors that catalogued defects make a page log today (`KNOWN_ERRORS`), and `unexpectedErrors()`, the reported errors they do not explain. |
 | `global-setup.js` | Loads the build once. The run stops at once with Chrome's message when the extension does not load; otherwise the tests learn whether it is a development or production build. |
 
-The planned popup functional tests can reuse these.
+The popup functional tests use them too.
 
 ### Known defects in the smoke test
 
-An error caused by a catalogued defect is listed in `KNOWN_ERRORS` (`smoke.test.js`) and left out of its page's health check. A known-failure test, `it.fails('KD-xx: ...')`, asserts that the page logs nothing at all, so it fails once the defect is fixed. Today only KD-64 is listed, for production builds.
+An error caused by a catalogued defect is listed in `KNOWN_ERRORS` (`support/known-errors.js`) and left out of its page's health check. A known-failure test, `it.fails('KD-xx: ...')`, asserts that the page logs nothing at all, so it fails once the defect is fixed. Today KD-64 (production builds) and KD-68 (the settings form of development builds) are listed.
 
 ### When it fails
 
@@ -159,9 +161,36 @@ An error caused by a catalogued defect is listed in `KNOWN_ERRORS` (`smoke.test.
 - **"keeps the class names that the worker compares at run time" fails**: the bundler renames classes (terser `keep_classnames`), which the code relies on.
 - **A `KD-xx` known-failure test fails ("expected to fail" but passed)**: as for the unit tests, check the new behaviour and update the test and the table below.
 
+## Popup functional tests
+
+### What they check
+
+`pnpm test:popup` builds a development build (the Connect settings form exists only there) and runs `test/extension/popup.test.js` against it, with the smoke test's harness. Each test opens the real popup over a mock Nuxeo tab, drives one feature as a user does (clicks, typing, dialogs), and checks the outcome: what the popup shows, the request the mock server received, the tab the worker opened and the notification it created. After every passing test, the extension must have reported no error other than those of catalogued defects.
+
+| Area | What is checked |
+|---|---|
+| Connection and state | Server URL, platform version and Studio project; no associated Studio project (text and notification); a user who is not an administrator (actions hidden, message shown, no administrator script run); a server not in development mode (message, and its SweetAlert2 explanation); the Bootstrap stylesheet applied. |
+| Search | The full-text NXQL sent; results with title, version, parent folder and icon; titles with HTML-like text and quotes shown as text; a quote escaped; an NXQL query sent as typed; the term shown, sanitised by DOMPurify, when nothing matches; a result opened in Web UI; the JSON view, highlighted by highlight.js, from a result, a typed path, and the document of the server tab. |
+| Studio and developer actions | Hot reload (the operation sent, the success and failure notifications, the server tab reloaded); designer live preview on and off (the cookie rule installed and removed); automation call tracing on and off. |
+| Server actions | Restart, at once on a server in development mode and after a confirmation otherwise; Elasticsearch re-index of the whole repository, a document or an NXQL query (the confirmation, the operation and its input, the notification), and a cancelled re-index. |
+| Settings and navigation | Saving the Connect URL and its credentials (the storage keys, the reload); every useful link (the URL each opens); the about page, opened from the popup. |
+
+Flows that a catalogued defect breaks are known failures: KD-13, KD-16, KD-26, KD-65, KD-66, KD-67, KD-68 and KD-69.
+
+It takes about two minutes. On a production build (`NODE_ENV=production pnpm build:chrome`, then `pnpm exec vitest run --config vitest.extension.config.js test/extension/popup.test.js`), the settings tests are skipped.
+
+### Not covered, and why
+
+- **The lock button** of the settings form (Connect cookie permission): granting asks the user in a Chrome prompt that a test cannot answer. Its candidate defect stays unconfirmed.
+- **The forbidden-domain alert** (KD-27): it needs a server on `connect.nuxeo.com` at its default port.
+- **The buttons of the dependency-mismatch dialog** (Force Hot Reload, Cancel; KD-15, KD-25): the dialog never shows (KD-65).
+- **Firefox**, and the hidden keyboard animation of the popup.
+
+When a test fails, the guidance for the smoke test applies.
+
 ## Known defects at baseline
 
-These defects were found while writing the unit tests and the smoke test. The behaviour was recorded on master at commit 0316231. None are fixed by these tests. Each one has known-failure tests (`it.fails`) named after its id, except where a note says otherwise. Line numbers refer to that commit.
+These defects were found while writing the unit tests, the smoke test and the popup functional tests. The behaviour was recorded on master at commit 0316231. None are fixed by these tests. Each one has known-failure tests (`it.fails`) named after its id, except where a note says otherwise. Line numbers refer to that commit.
 
 **Legend:** **LB** means load-bearing (pinned, see rule 3). **Code reading** means it cannot be reproduced while another defect masks it.
 
@@ -218,7 +247,7 @@ These defects were found while writing the unit tests and the smoke test. The be
 | KD-10 | `server-connector.js:151-164` | `isConnected()` stays `true` after `disconnect()`. | `server-connector.connection.test.js` |
 | KD-11 | `server-connector.js:124-133` | `connect()` failure handling is broken. An error without an HTTP response makes `notifyError` throw a `TypeError`. An HTTP error is swallowed, so `connect()` and `asNuxeo()` resolve `undefined`. | `server-connector.connection.test.js` |
 | KD-12 | `server-connector.js:394-399` | `executeOperation()` resolves the notification object on an HTTP error instead of rejecting. This is seen through hot reload and re-indexing too. The user-visible notifications themselves work and are pinned. | `server-connector.operations.test.js`, `studio-hot-reloader.test.js`, `repository-indexer.test.js` |
-| KD-13 | `server-connector.js:230` | `registerDevelopedStudioProject()` calls the missing `registeredStudioProject()`, so saving a Studio package from the popup fails. | `server-connector.operations.test.js` |
+| KD-13 | `server-connector.js:230` | `registerDevelopedStudioProject()` calls the missing `registeredStudioProject()`, so saving a Studio package from the popup fails. The popup cannot reach it either way: KD-69 leaves the select box empty, so the popup test adds the option itself. | `server-connector.operations.test.js`, `extension/popup.test.js` |
 | KD-14 | `server-connector.js:406-413` | The default NXQL of `query()` ends with a stray `"`, and `query()` with no input throws. | `server-connector.operations.test.js` |
 | KD-44 | `server-connector.js:172` | `checkLiveConnection()` fetches the user `nuxeo.user.username`, which the real client's user entity does not have, so it requests `user/undefined`. No UI page calls it. | `server-connector.connection.test.js` |
 | KD-45 | `server-connector.js:130-131` | For a refused connection, `connect()` starts `notifyError()` and drops the promise. When Chrome cannot show the notification, the failure becomes an unhandled rejection. | `server-connector.connection.test.js` |
@@ -230,8 +259,8 @@ These defects were found while writing the unit tests and the smoke test. The be
 
 | Id | Location | Defect and symptom | Tests |
 |---|---|---|---|
-| KD-15 | `studio-hot-reloader.js:40` | `reset()` uses `this.browserStore`, which is undefined, so the popup's Cancel button never clears the stored dependency mismatch. | `studio-hot-reloader.test.js` |
-| KD-16 | `studio-hot-reloader.js:108,111-188` | The legacy error handling reads `nuxeo.version`, which is undefined, and calls the missing `serverConnector.handleErrors`. Every hot reload failure therefore rejects with `TypeError: Cannot read properties of undefined (reading 'lte')`. | `studio-hot-reloader.test.js` |
+| KD-15 | `studio-hot-reloader.js:40` | `reset()` uses `this.browserStore`, which is undefined, so the popup's Cancel button never clears the stored dependency mismatch. The popup cannot reach that button: the dialog never shows (KD-65). | `studio-hot-reloader.test.js` |
+| KD-16 | `studio-hot-reloader.js:108,111-188` | The legacy error handling reads `nuxeo.version`, which is undefined, and calls the missing `serverConnector.handleErrors`. Every hot reload failure therefore rejects with `TypeError: Cannot read properties of undefined (reading 'lte')`. | `studio-hot-reloader.test.js`, `extension/popup.test.js` |
 | KD-23 | `json-highlighter.js:23` | `input()` checks `this.input` (the method) instead of `this._input`, so it never rejects. | `json-highlighter.test.js` |
 | KD-24 | `json-highlighter.js:31` | `withEnabled(false)` reads the setting instead of storing `false`. | `json-highlighter.test.js` |
 | KD-47 | `studio-hot-reloader.js:46,58-68` | A hot reload answered with 204 No Content never reaches the 204 branch: `executeOperation` returns the string `'{}'`, so `reload()` rejects. | `studio-hot-reloader.test.js` |
@@ -265,17 +294,21 @@ These defects were found while writing the unit tests and the smoke test. The be
 | KD-56 (code reading) | `designer-live-preview.js:115-123` | `removeRedirectionsOf()` calls the missing `this.flush` and looks the redirect up by its Connect URL, although redirects are keyed by the server URL. KD-21 fails first, so this cannot be isolated. | `designer-live-preview.test.js` (with KD-21) |
 | KD-57 | `designer-live-preview.js:84` | For a resource that Studio lists with an `http://` Connect URL, the no-cache header is set on the listed URL, not on the `https://` URL the request is redirected to. The realistic `https` case works and is pinned. | `designer-live-preview.test.js` |
 
-### UI pages (no unit tests yet; to be confirmed by the popup functional tests)
+### UI pages
 
-| Id | Location | Defect and symptom |
-|---|---|---|
-| KD-25 | `src/popup/index.js:153` | `hideDependencyError()` empties `$('deps-list')` (missing `#`), so the dependency-mismatch list is never cleared and grows each time it is shown. |
-| KD-26 | `src/about/index.js:28-50` | The about page reads `worker.tabActivator`, a component that does not exist. The Apache licence and Feedback links throw, and their click handlers are bound twice. |
-| KD-64 | `src/popup/index.js:434-439` | Production builds only (development mode off). The popup calls `worker.asDevelopmentMode()` without handling its rejection, so every time it opens it logs `Uncaught (in promise) ComponentError` for `DevelopmentMode.asPromise unavailale` (sic). Nothing visible breaks. Found by the smoke test, where it is a known failure (`extension/smoke.test.js`). |
-| KD-27 | `src/popup/index.js:116` | The forbidden-domain alert passes `onClose` to SweetAlert2, which v11 no longer supports (`didClose`/`willClose`), so the popup does not close when the alert is dismissed. |
-| (candidate) | `src/popup/index.js:410-418` | `worker.buildInfo.browserVendor()` returns a Promise through the bridge, but the popup compares it synchronously with `'Firefox'` and `'Chrome'`. The worker answers `'chrome'` in lower case anyway. The Firefox storage-button adjustment and the Chrome < 72 live-preview notice never run. |
-| (candidate) | `src/popup/index.js:384-404` | The lock button (`#grant`) revokes by calling `permissions.remove` with the required `cookies` permission (and the Connect origin, which is required or matched by the content scripts). Chrome always refuses that (`You cannot remove required permissions.`); the error is only logged, so the lock never closes again. |
-| (candidate) | `src/popup/index.js:808-815` | The search error handler calls `desktopNotifier.notify('error', code, message, icon)`, which does not match `notify(id, options)`, so the error notification never shows. |
+| Id | Location | Defect and symptom | Tests |
+|---|---|---|---|
+| KD-25 (code reading) | `src/popup/index.js:153` | `hideDependencyError()` empties `$('deps-list')` (missing `#`), so the dependency-mismatch list would never be cleared and would grow each time it is shown. KD-65 hides the dialog first. | none (behind KD-65) |
+| KD-26 | `src/about/index.js:28-50` | The about page reads `worker.tabActivator`, a component that does not exist. The Apache licence and Feedback links throw, and their click handlers are bound twice. | `extension/popup.test.js` |
+| KD-27 | `src/popup/index.js:116` | The forbidden-domain alert passes `onClose` to SweetAlert2, which v11 no longer supports (`didClose`/`willClose`), so the popup does not close when the alert is dismissed. | none (needs `connect.nuxeo.com` at its default port) |
+| KD-64 | `src/popup/index.js:434-439` | Production builds only (development mode off). The popup calls `worker.asDevelopmentMode()` without handling its rejection, so every time it opens it logs `Uncaught (in promise) ComponentError` for `DevelopmentMode.asPromise unavailale` (sic). Nothing visible breaks. | `extension/smoke.test.js` |
+| KD-65 | `src/popup/index.js:134-154` | The dependency-mismatch dialog never shows. `showDependencyError()` shows `div.deps-mismatch` while the dialog is `#deps-mismatch`, writes the `nuxeoctl` command into `div.nuxeoctl-command` while the dialog has `div.shade-nuxeoctl-command`, and reads the height of a missing `.deps-popup`, which throws. So after a hot reload that reported missing dependencies, the next popup is covered by the shade and shows "Oops... An internal error comes up while loading the popup!". | `extension/popup.test.js` |
+| KD-66 | `src/popup/index.js:807-819` | A search that fails on the server is never reported. The handler reads `error.response`, which the bridge's `ComponentError` does not have, so it throws; behind that, it calls `desktopNotifier.notify('error', code, message, icon)`, which does not match `notify(id, options)`. The loading indicator stays, and nothing tells the user. | `extension/popup.test.js` |
+| KD-67 | `src/popup/index.js:996-1001` | The full-text search escapes only the first double quote and the first single quote of the term (`replace` with a string), so a term with two quotes sends invalid NXQL, and the search fails (KD-66). | `extension/popup.test.js` |
+| KD-68 | `vite.config.d/css-patch-plugin.js:23` | The Font Awesome fonts never load. The built CSS refers to them as `url(/fa-...)`, at the extension root, while they are in the page's folder: the patch plugin only rewrites the quoted form `url("/...")`. The lock icon of the settings form (development builds) shows nothing, and the popup logs two failed loads. | `extension/popup.test.js` |
+| KD-69 | `src/popup/index.js:525-550` | The Studio project select box of the settings form never lists the projects. `isAdministrator ? asDevelopedStudioProjects() : Promise.resolve([]).then(fill)` binds the filling to the non-administrator branch, so an administrator's projects are fetched and dropped. Saving with a Studio project (KD-13) cannot be reached from the popup. | `extension/popup.test.js` |
+| (candidate) | `src/popup/index.js:410-418` | `worker.buildInfo.browserVendor()` returns a Promise through the bridge, but the popup compares it synchronously with `'Firefox'` and `'Chrome'`. The worker answers `'chrome'` in lower case anyway. The Firefox storage-button adjustment and the Chrome < 72 live-preview notice never run. Nothing visible in current Chrome. | none |
+| (candidate) | `src/popup/index.js:384-404` | The lock button (`#grant`) revokes by calling `permissions.remove` with the required `cookies` permission (and the Connect origin, which is required or matched by the content scripts). Chrome always refuses that (`You cannot remove required permissions.`); the error is only logged, so the lock never closes again. | none (a Chrome prompt) |
 
 ### Open questions (recorded as current behaviour, not filed)
 
@@ -300,4 +333,4 @@ The WebdriverIO 8 + Cucumber suite in `test/` is a separate package. It does not
 - It never enables chai's `should`.
 - It fails to load as ESM.
 
-The [smoke test](#smoke-test-of-the-built-extension) and the planned popup functional tests replace it.
+The [smoke test](#smoke-test-of-the-built-extension) and the [popup functional tests](#popup-functional-tests) replace it.

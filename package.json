@@ -77,8 +77,9 @@
     "build:chrome": "pnpm run env:build chrome && concurrently --kill-others-on-fail 'npm:build:chrome:*'",
     "test": "vitest run --coverage",
     "test:watch": "vitest",
-    "test:smoke": "cross-env NODE_ENV=production pnpm build:chrome && vitest run --config vitest.smoke.config.js",
-    "test:smoke:dev": "pnpm build:chrome && vitest run --config vitest.smoke.config.js"
+    "test:smoke": "cross-env NODE_ENV=production pnpm build:chrome && vitest run --config vitest.extension.config.js test/extension/smoke.test.js",
+    "test:smoke:dev": "pnpm build:chrome && vitest run --config vitest.extension.config.js test/extension/smoke.test.js",
+    "test:popup": "pnpm build:chrome && vitest run --config vitest.extension.config.js test/extension/popup.test.js"
   },
   "type": "module",
   "packageManager": "pnpm@9.4.0+sha1.9217c800d4ab947a7aee520242a7b70d64fc7638"
