@@ -1,5 +1,5 @@
 /*
- * Unit tests for src/main/designer-live-preview.js (BDE-361).
+ * Unit tests for src/main/designer-live-preview.js.
  *
  * Designer Live Preview serves the Studio Designer resources of a project from
  * the Studio workspace on Connect instead of the Nuxeo server: it installs

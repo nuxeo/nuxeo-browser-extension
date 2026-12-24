@@ -1,4 +1,4 @@
-// Unit tests for DocumentBrowser (BDE-361): the document JSON export used by the
+// Unit tests for DocumentBrowser: the document JSON export used by the
 // popup, and the omnibox ("nx" keyword) integration. Working behaviour is pinned;
 // the omnibox paths that are currently broken are known failures citing their defect.
 import {

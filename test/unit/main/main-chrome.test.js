@@ -1,5 +1,5 @@
 /*
- * Unit tests for the service worker entry points (BDE-361):
+ * Unit tests for the service worker entry points:
  * src/main/main-chrome.js, the Chrome build's service worker script, and
  * src/main/main-firefox.js, its Firefox counterpart.
  *

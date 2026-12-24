@@ -1,5 +1,5 @@
 /*
- * Smoke test of the built extension (BDE-362).
+ * Smoke test of the built extension.
  *
  * It loads dist/chrome, as users install it, in headless Chrome for Testing,
  * against a mock Nuxeo server on 127.0.0.1 (support/mock-nuxeo-server.js), and

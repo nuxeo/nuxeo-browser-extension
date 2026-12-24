@@ -1,5 +1,5 @@
 /*
- * Connection side of ServerConnector (BDE-361): how the service worker finds
+ * Connection side of ServerConnector: how the service worker finds
  * the Nuxeo server behind the active tab, connects to it, reuses or drops the
  * connection, and reports connection errors to the user. The connector's
  * registrationKeyOf() and notifyError() tests live here too.

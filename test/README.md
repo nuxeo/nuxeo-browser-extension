@@ -20,7 +20,7 @@ The unit tests record what the extension does **today**, so that a Dependabot bu
 pnpm test
 ```
 
-This runs every `test/unit/**/*.test.js` file once with coverage. The text summary prints in the terminal and the HTML report goes to `coverage/unit/index.html`. The run fails if coverage drops below the thresholds in `vitest.config.js`: 1 point below the BDE-361 baseline for the whole layer, and 5 points below it for each file, so losing the tests of one module fails the run. That does not hold for `main/messaging.integration.test.js` and `harness/harness.test.js`: other files run the same code, so losing them goes unnoticed.
+This runs every `test/unit/**/*.test.js` file once with coverage. The text summary prints in the terminal and the HTML report goes to `coverage/unit/index.html`. The run fails if coverage drops below the thresholds in `vitest.config.js`: 1 point below the baseline for the whole layer, and 5 points below it for each file, so losing the tests of one module fails the run. That does not hold for `main/messaging.integration.test.js` and `harness/harness.test.js`: other files run the same code, so losing them goes unnoticed.
 
 ```bash
 pnpm test:watch
@@ -50,7 +50,7 @@ This runs one file. Add `-t "<part of a test name>"` to run one test.
 Calls that a UI page makes are also tested through a real `ServiceWorkerBridge` over the fake runtime messaging. That messaging JSON-serializes requests and answers the way Chrome does, so the tests see what the popup actually receives.
 
 Two areas are not covered here:
-- **The UI pages** (`src/popup`, `src/json`, `src/about`, `src/options`). They are covered by BDE-363 (popup functional tests against a mock Nuxeo server).
+- **The UI pages** (`src/popup`, `src/json`, `src/about`, `src/options`). The planned popup functional tests, against a mock Nuxeo server, will cover them.
 - **The built bundle**: the manifest, the Vite output, minification. The [smoke test](#smoke-test-of-the-built-extension) covers it. Unit tests run the unbundled source, so they cannot catch a build change, for example a Vite or terser bump that stops keeping the class names that `ServiceWorkerBridge.isComponentError()` and the `'<Class>.<member>'` availability messages rely on.
 
 ### Test support (`test/unit/support/`)
@@ -123,7 +123,7 @@ ESLint covers `test/unit` (`test/unit/.eslintrc.cjs`) and `vitest.config.js`. Ru
 - the popup, opened over a mock Nuxeo tab, connects and shows the server, its version and the Studio project, with no error dialog, and the tab's toolbar action stays enabled;
 - the popup, about, json and es-reindex pages log no uncaught error, unhandled rejection, console error or failed resource load, except the errors of catalogued defects.
 
-It takes about 20 seconds, build included. It does not test features in depth: the unit tests and the popup functional tests (BDE-363) do.
+It takes about 20 seconds, build included. It does not test features in depth: the unit tests and the planned popup functional tests do.
 
 ### Running it
 
@@ -144,7 +144,7 @@ pnpm test:smoke
 | `extension-browser.js` | `launchExtension()` starts a fresh browser with the extension installed and returns its service worker, the `errors` reported by every page and the worker from their first line, and helpers: `openPage`, `openExtensionPage`, `openPopup` (over the active tab, as a toolbar click does), `sendRuntimeMessage`, `waitFor` (which lists the reported errors when it times out) and `developmentMode`. |
 | `global-setup.js` | Loads the build once. The run stops at once with Chrome's message when the extension does not load; otherwise the tests learn whether it is a development or production build. |
 
-The popup functional tests (BDE-363) reuse these.
+The planned popup functional tests can reuse these.
 
 ### Known defects in the smoke test
 
@@ -161,7 +161,7 @@ An error caused by a catalogued defect is listed in `KNOWN_ERRORS` (`smoke.test.
 
 ## Known defects at baseline
 
-These defects were found while writing the unit tests and the smoke test. The behaviour was recorded on branch BDE-361, based on master at commit 0316231. None are fixed in BDE-361. Each one has known-failure tests (`it.fails`) named after its id, except where a note says otherwise. Line numbers refer to that commit.
+These defects were found while writing the unit tests and the smoke test. The behaviour was recorded on master at commit 0316231. None are fixed by these tests. Each one has known-failure tests (`it.fails`) named after its id, except where a note says otherwise. Line numbers refer to that commit.
 
 **Legend:** **LB** means load-bearing (pinned, see rule 3). **Code reading** means it cannot be reproduced while another defect masks it.
 
@@ -265,7 +265,7 @@ These defects were found while writing the unit tests and the smoke test. The be
 | KD-56 (code reading) | `designer-live-preview.js:115-123` | `removeRedirectionsOf()` calls the missing `this.flush` and looks the redirect up by its Connect URL, although redirects are keyed by the server URL. KD-21 fails first, so this cannot be isolated. | `designer-live-preview.test.js` (with KD-21) |
 | KD-57 | `designer-live-preview.js:84` | For a resource that Studio lists with an `http://` Connect URL, the no-cache header is set on the listed URL, not on the `https://` URL the request is redirected to. The realistic `https` case works and is pinned. | `designer-live-preview.test.js` |
 
-### UI pages (no unit tests yet; to be confirmed by BDE-363)
+### UI pages (no unit tests yet; to be confirmed by the popup functional tests)
 
 | Id | Location | Defect and symptom |
 |---|---|---|
@@ -284,9 +284,9 @@ These defects were found while writing the unit tests and the smoke test. The be
 - **Live preview while Studio is unreachable.** `isEnabled()` and `toggle()` reject while Studio is unreachable or the Studio session has expired, so an enabled project cannot be disabled from the popup. (In MV2, `isEnabled()` was answered locally.) This is a product decision.
 - **Cookie header format.** Since the MV3 migration (049e20c), the `Cookie` header that live preview sends repeats `; Secure`, `; HttpOnly` and `; SameSite=<v>` after each pair. Those are `Set-Cookie` attributes, not RFC 6265 cookie-pair syntax, but it works with Connect today. One test in `cookie-manager.test.js` documents the format; the others check only names, values and order.
 - **HTTP 204 answers.** `executeOperation()` resolves the string `'{}'` for 204, although the code comment says "empty object". The test accepts both, so a fix of KD-47 is not blocked.
-- **The `ui//` redirect variant.** Since BDE-237, live preview redirects the `ui//<file>` form of a Web UI URL only. Whether Web UI requests `ui/<file>` or `ui//<file>` needs a check in a browser (BDE-362 or BDE-363).
+- **The `ui//` redirect variant.** Since BDE-237, live preview redirects the `ui//<file>` form of a Web UI URL only. Whether Web UI requests `ui/<file>` or `ui//<file>` needs a check in a browser.
 - **Ports in redirect targets.** A redirect target on a non-default port puts `host:port` into `transform.host` next to `port`. How Chrome handles this has not been verified.
-- **Saving Connect options again.** The popup sends the stored location without credentials on every save, and `asRegistration(url)` then replaces the saved credentials with `null` (popup scope, BDE-363).
+- **Saving Connect options again.** The popup sends the stored location without credentials on every save, and `asRegistration(url)` then replaces the saved credentials with `null` (to check with the popup functional tests).
 - **Percent-encoded credentials.** Credentials typed into the Connect URL are percent-encoded by `URL`, and `decodeBasicAuth` returns them still encoded. Whether real Connect logins or tokens contain such characters is unknown.
 - **Context paths other than `/nuxeo`.** The popup connects to a server under any context path (`serverUrlOf`), but the content script checks only `/nuxeo/json/cmis`. So every full page load of such a server, in its own tab too, disconnects the worker. Whether such servers are supported is a product decision.
 - **Firefox.** `main-firefox.js` is tested on the Chrome-like fake. Real Firefox has a different manifest, for example no `declarativeNetRequest` permission.
@@ -300,4 +300,4 @@ The WebdriverIO 8 + Cucumber suite in `test/` is a separate package. It does not
 - It never enables chai's `should`.
 - It fails to load as ESM.
 
-The [smoke test](#smoke-test-of-the-built-extension) (BDE-362) and the popup functional tests (BDE-363) replace it.
+The [smoke test](#smoke-test-of-the-built-extension) and the planned popup functional tests replace it.

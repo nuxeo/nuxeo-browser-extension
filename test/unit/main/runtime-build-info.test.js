@@ -1,4 +1,4 @@
-// Unit tests for src/main/runtime-build-info.js (BDE-361): RuntimeBuildInfo, the
+// Unit tests for src/main/runtime-build-info.js: RuntimeBuildInfo, the
 // buildInfo component, and DevelopmentMode, the developmentMode component that
 // RuntimeBuildInfo creates for the worker. They lock in the current behaviour.
 import {

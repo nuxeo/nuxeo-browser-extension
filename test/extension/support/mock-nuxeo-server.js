@@ -1,6 +1,6 @@
 /*
  * A mock Nuxeo server for the tests that run the built extension in Chrome
- * (BDE-362 smoke test, and the popup functional tests after it).
+ * (the smoke test, and the popup functional tests after it).
  *
  * It answers what the extension asks a Nuxeo server for, over plain HTTP on
  * 127.0.0.1, the way a Nuxeo 2023 development server answers the `nuxeo` 4.0.5

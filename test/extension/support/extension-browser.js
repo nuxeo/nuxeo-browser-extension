@@ -1,6 +1,6 @@
 /*
  * Runs the built extension (dist/chrome) in headless Chrome for Testing with
- * Puppeteer, for the smoke test (BDE-362) and the popup functional tests.
+ * Puppeteer, for the smoke test and the popup functional tests.
  *
  * launchExtension() starts a fresh browser, installs the extension and waits
  * for its service worker. Before the extension is installed, it auto-attaches

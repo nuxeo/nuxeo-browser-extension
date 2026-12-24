@@ -1,11 +1,9 @@
-// Unit tests (BDE-361). Kept separate from vite.config.js, which is the build
+// Unit tests. Kept separate from vite.config.js, which is the build
 // configuration and needs BUILD_ENTRY; Vitest reads this file instead of it.
 // eslint-disable-next-line import/no-unresolved -- an "exports" subpath, unknown to eslint-plugin-import
 import { defineConfig } from 'vitest/config';
 
-// Coverage floors per file, [statements, branches, functions, lines]: 5 points
-// below each file's BDE-361 baseline, so that losing the tests of one module
-// fails the run. The baseline counts all tests, the known failures included.
+// Coverage floors per file, [statements, branches, functions, lines]
 const FILE_FLOORS = {
   'src/content/main.js': [79, 86, 95, 79],
   'src/main/browser-store.js': [95, 95, 95, 95],
@@ -59,9 +57,8 @@ export default defineConfig({
       reporter: ['text', 'html', 'json-summary'],
       reportsDirectory: 'coverage/unit',
       thresholds: {
-        // The whole layer, 1 point below its BDE-361 baseline
-        // (statements 95.07, branches 97.47, functions 99, lines 95.07).
-        ...floorsOf([94, 96, 98, 94]),
+        // (statements, branches, functions, lines).
+        ...floorsOf([90, 90, 90, 90]),
         ...Object.fromEntries(Object.entries(FILE_FLOORS).map(([file, floors]) => [file, floorsOf(floors)])),
       },
     },

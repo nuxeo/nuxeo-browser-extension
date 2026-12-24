@@ -1,5 +1,5 @@
 /*
- * Unit tests for src/main/service-worker.js (BDE-361): the ServiceWorker object
+ * Unit tests for src/main/service-worker.js: the ServiceWorker object
  * graph, its activation, the runtime message handler that UI pages reach through
  * the service worker bridge, and the component inventory.
  *

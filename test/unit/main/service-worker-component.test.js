@@ -1,5 +1,5 @@
 // Unit tests for src/main/service-worker-component.js, the base class of every
-// service worker component (BDE-361). They lock in the current behaviour that the
+// service worker component. They lock in the current behaviour that the
 // worker graph and the UI pages rely on. How the worker answers UI requests through
 // these components is tested in service-worker.test.js and runtime-build-info.test.js.
 import {

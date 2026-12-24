@@ -1,4 +1,4 @@
-// Unit tests for TabNavigationHandler (BDE-361): the tab helpers used by the popup
+// Unit tests for TabNavigationHandler: the tab helpers used by the popup
 // and by ServerConnector, StudioHotReloader and DesignerLivePreview. They describe
 // the current behaviour, so that dependency bumps and security fixes cannot
 // silently change it. They pin what Chrome and the popup observe: the action state
